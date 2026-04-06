@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Matrix</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #ffffff;
+            min-height: 100vh;
+            padding: 30px;
+            color: #1a1a1a;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 24px;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .controls button, .controls label {
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #f9fafb;
+            color: #374151;
+            transition: all 0.15s ease;
+        }
+
+        .controls button:hover, .controls label:hover {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+        }
+
+        .controls button:active {
+            background: #e5e7eb;
+        }
+
+        .controls input[type="file"] {
+            display: none;
+        }
+
+        .matrix-wrapper {
+            background: #ffffff;
+            border: 3px solid #d1d5db;
+            border-radius: 4px;
+            padding: 24px;
+        }
+
+        .matrix-container {
+            display: flex;
+            gap: 12px;
+        }
+
+        .impact-labels-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 50px;
+        }
+
+        .impact-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #1a1a1a;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            text-align: center;
+        }
+
+        .impact-labels {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .impact-label {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #1a1a1a;
+            min-height: 60px;
+        }
+
+        .matrix-grid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .likelihood-labels {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .likelihood-label {
+            flex: 1;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #1a1a1a;
+        }
+
+        .likelihood-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1a1a1a;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .matrix-row {
+            display: flex;
+            gap: 6px;
+            flex: 1;
+            align-items: stretch;
+        }
+
+        .matrix-cell {
+            flex: 1;
+            border-radius: 4px;
+            padding: 16px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100px;
+            position: relative;
+            border: 4px solid rgba(0,0,0,0.3);
+        }
+
+        .asset-count {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.25);
+            padding: 8px 20px;
+            border-radius: 4px;
+            display: inline-block;
+            color: #1a1a1a;
+        }
+
+        .asset-list {
+            display: none;
+        }
+
+        .assets-below-container {
+            margin-top: 24px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .assets-below-container h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1a1a1a;
+        }
+
+        .assets-by-risk {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .risk-group {
+            flex: 1;
+            min-width: 200px;
+            background: #ffffff;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            overflow: hidden;
+        }
+
+        .risk-group-header {
+            padding: 10px 14px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: white;
+        }
+
+        .risk-group-header.risk-very-low {
+            background: #16a34a;
+        }
+
+        .risk-group-header.risk-low {
+            background: #86efac;
+            color: #14532d;
+        }
+
+        .risk-group-header.risk-medium {
+            background: #facc15;
+            color: #1a1a1a;
+        }
+
+        .risk-group-header.risk-high {
+            background: #fb923c;
+            color: white;
+        }
+
+        .risk-group-header.risk-very-high {
+            background: #dc2626;
+            color: white;
+        }
+
+        .risk-group-header.risk-extreme {
+            background: #991b1b;
+            color: white;
+        }
+
+        .risk-group-assets {
+            padding: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .risk-group-item {
+            padding: 6px 10px;
+            margin: 4px 0;
+            background: #f3f4f6;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: #374151;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .risk-group-item span:first-child {
+            flex: 1;
+        }
+
+        .risk-group-item span:last-child {
+            font-size: 0.7rem;
+            color: #6b7280;
+            background: #e5e7eb;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+        }
+
+        /* Risk Level Colors - Matching reference image exactly */
+        /* Very Low (1-2): Dark Green */
+        .risk-very-low {
+            background: #16a34a;
+            border-color: #14532d;
+        }
+
+        /* Low (3-4): Light Green */
+        .risk-low {
+            background: #86efac;
+            border-color: #166534;
+        }
+
+        /* Medium (5-8): Yellow */
+        .risk-medium {
+            background: #facc15;
+            border-color: #854d0e;
+        }
+
+        /* High (9-12): Orange */
+        .risk-high {
+            background: #fb923c;
+            border-color: #9a3412;
+        }
+
+        /* Very High (15-16): Red */
+        .risk-very-high {
+            background: #dc2626;
+            border-color: #991b1b;
+        }
+
+        /* Extreme (20-25): Dark Red */
+        .risk-extreme {
+            background: #991b1b;
+            border-color: #7f1d1d;
+        }
+
+        .legend {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+        }
+
+        .legend-item span {
+            font-weight: 500;
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #ffffff;
+            padding: 28px;
+            border-radius: 10px;
+            max-width: 580px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            border: 1px solid #e5e7eb;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 18px;
+            color: #1a1a1a;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .modal-content pre {
+            background: #f9fafb;
+            padding: 14px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.82rem;
+            color: #1a1a1a;
+            border: 1px solid #e5e7eb;
+            line-height: 1.5;
+        }
+
+        .modal-content p {
+            margin-bottom: 14px;
+            line-height: 1.6;
+            color: #4b5563;
+            font-size: 0.92rem;
+        }
+
+        .modal-content h4 {
+            color: #1a1a1a;
+            margin-top: 18px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .modal-content ul {
+            margin-left: 20px;
+            margin-bottom: 16px;
+        }
+
+        .modal-content ul li {
+            color: #4b5563;
+            margin-bottom: 6px;
+            line-height: 1.5;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 26px;
+            cursor: pointer;
+            color: #9ca3af;
+            transition: color 0.15s;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            color: #374151;
+        }
+
+        .info-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 14px;
+            color: #1a1a1a;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .info-panel pre {
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.82rem;
+            border: 1px solid #e5e7eb;
+            line-height: 1.5;
+        }
+
+        @media print {
+            body {
+                background: white;
+                color: black;
+                padding: 20px;
+            }
+
+            .controls, .info-panel, .modal, .legend {
+                display: none;
+            }
+
+            .matrix-wrapper {
+                background: white;
+                border: 2px solid #999;
+                padding: 16px;
+            }
+
+            .matrix-cell, .likelihood-label, .impact-label {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .asset-count {
+                background: rgba(255, 255, 255, 0.5) !important;
+                color: black;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 1.25rem;
+                margin-bottom: 16px;
+            }
+
+            .matrix-wrapper {
+                padding: 16px;
+            }
+
+            .controls button, .controls label {
+                padding: 6px 12px;
+                font-size: 0.8rem;
+            }
+
+            .matrix-container {
+                flex-direction: column-reverse;
+            }
+
+            .impact-labels-container {
+                flex-direction: row;
+                min-width: auto;
+                margin-bottom: 10px;
+            }
+
+            .impact-title {
+                writing-mode: horizontal-tb;
+                transform: none;
+                margin-right: 10px;
+            }
+
+            .impact-labels {
+                flex-direction: row;
+            }
+
+            .impact-label {
+                min-height: auto;
+                padding: 8px;
+            }
+
+            .matrix-cell {
+                min-height: 80px;
+                padding: 14px 10px;
+            }
+
+            .asset-count {
+                font-size: 1.4rem;
+                padding: 6px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Risk Matrix</h1>
+
+        <div class="controls">
+            <button onclick="setMatrixSize(3)">3×3 Matrix</button>
+            <button onclick="setMatrixSize(4)">4×4 Matrix</button>
+            <button onclick="setMatrixSize(5)">5×5 Matrix</button>
+            <label for="jsonUpload">📁 Upload JSON</label>
+            <input type="file" id="jsonUpload" accept=".json" onchange="handleFileUpload(event)">
+            <button onclick="showJsonFormat()">📋 JSON Format</button>
+            <button onclick="printMatrix()">🖨️ Print Matrix</button>
+            <button onclick="clearMatrix()">🗑️ Clear</button>
+        </div>
+
+        <div class="matrix-wrapper">
+            <div class="matrix-container" id="matrixContainer">
+                <div class="impact-labels-container">
+                    <div class="impact-title">impact</div>
+                    <div class="impact-labels" id="impactLabels"></div>
+                </div>
+                <div class="matrix-grid" id="matrixGrid">
+                    <div class="likelihood-title" id="likelihoodTitle">Likelihood</div>
+                    <div class="likelihood-labels" id="likelihoodLabels"></div>
+                    <div id="matrixRows"></div>
+                </div>
+            </div>
+
+            <div class="legend" id="legend"></div>
+        </div>
+
+        <div class="assets-below-container" id="assetsBelowContainer" style="display: none;">
+            <h3>📋 Assets by Risk Level</h3>
+            <div class="assets-by-risk" id="assetsByRisk"></div>
+        </div>
+
+        <div class="info-panel" id="infoPanel" style="display: none;">
+            <h3>📊 Sample JSON Format</h3>
+            <pre id="sampleJson"></pre>
+        </div>
+
+        <!-- JSON Format Modal -->
+        <div class="modal" id="jsonModal">
+            <div class="modal-content">
+                <span class="modal-close" onclick="closeJsonFormat()">&times;</span>
+                <h3>📋 JSON Format Guide</h3>
+                <p>Upload a JSON file with an array of assets. Each asset should have:</p>
+                <ul style="margin-left: 20px; margin-bottom: 15px; line-height: 1.8;">
+                    <li><strong>name</strong>: Asset name (string)</li>
+                    <li><strong>likelihood</strong>: Likelihood score (1 to matrix size)</li>
+                    <li><strong>impact</strong>: Impact score (1 to matrix size)</li>
+                </ul>
+                <p><strong>Risk Calculation:</strong> The cell position is determined by likelihood (row) and impact (column). The risk level increases diagonally from bottom-left to top-right.</p>
+                <h4 style="margin: 15px 0 10px 0; color: #f39c12;">Example for 5×5 Matrix:</h4>
+                <pre id="jsonExample"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const riskLevels = {
+            3: {
+                labels: ['Low', 'Medium', 'High'],
+                classes: ['risk-low', 'risk-medium', 'risk-extreme'],
+                // 3x3 risk scores: 1-2=Low (Green), 3-4=Medium (Yellow), 6-9=High (Red)
+                getRiskClass: (likelihood, impact) => {
+                    const score = likelihood * impact;
+                    if (score <= 2) return 'risk-low';
+                    if (score <= 4) return 'risk-medium';
+                    return 'risk-extreme';
+                }
+            },
+            4: {
+                labels: ['Low', 'Medium', 'High', 'Very High'],
+                classes: ['risk-low', 'risk-medium', 'risk-high', 'risk-extreme'],
+                // 4x4 risk scores: 1-2=Low (Green), 3-6=Medium (Yellow), 8-12=High (Orange), 16=Very High (Red)
+                getRiskClass: (likelihood, impact) => {
+                    const score = likelihood * impact;
+                    if (score <= 2) return 'risk-low';
+                    if (score <= 6) return 'risk-medium';
+                    if (score <= 12) return 'risk-high';
+                    return 'risk-extreme';
+                }
+            },
+            5: {
+                likelihoodLabels: ['Rare', 'Unlikely', 'Moderate', 'Likely', 'Almost Certain'],
+                impactLabels: ['Insignificant', 'Minor', 'Significant', 'Major', 'Severe'],
+                classes: ['risk-very-low', 'risk-low', 'risk-medium', 'risk-high', 'risk-very-high', 'risk-extreme'],
+                // 5x5 risk scores based on image
+                getRiskClass: (likelihood, impact) => {
+                    const score = likelihood * impact;
+                    if (score <= 2) return 'risk-very-low';      // Very low 1-2
+                    if (score <= 4) return 'risk-low';          // Low 3-4
+                    if (score <= 8) return 'risk-medium';       // Medium 5-8
+                    if (score <= 12) return 'risk-high';        // High 9-12
+                    if (score <= 16) return 'risk-very-high';   // Very high 15-16
+                    return 'risk-extreme';                      // Extreme 20-25
+                }
+            }
+        };
+
+        let currentSize = 3;
+        let assetsData = [];
+
+        function setMatrixSize(size) {
+            currentSize = size;
+            assetsData = [];
+            renderMatrix();
+            updateLegend();
+        }
+
+        function renderMatrix() {
+            const config = riskLevels[currentSize];
+            const likelihoodLabels = document.getElementById('likelihoodLabels');
+            const impactLabels = document.getElementById('impactLabels');
+            const matrixRows = document.getElementById('matrixRows');
+            const likelihoodTitle = document.getElementById('likelihoodTitle');
+
+            // Get labels based on matrix size
+            const likelihoodLabelList = config.likelihoodLabels || config.labels;
+            const impactLabelList = config.impactLabels || config.labels;
+
+            // Update likelihood title
+            likelihoodTitle.textContent = 'Likelihood';
+
+            // Clear labels
+            likelihoodLabels.innerHTML = '';
+            impactLabels.innerHTML = '';
+
+            // Render likelihood labels (X-axis, left to right: low to high)
+            likelihoodLabelList.forEach(label => {
+                const labelEl = document.createElement('div');
+                labelEl.className = 'likelihood-label';
+                labelEl.textContent = label;
+                likelihoodLabels.appendChild(labelEl);
+            });
+
+            // Render impact labels (Y-axis, bottom to top: low to high)
+            for (let i = impactLabelList.length - 1; i >= 0; i--) {
+                const label = document.createElement('div');
+                label.className = 'impact-label';
+                label.textContent = impactLabelList[i];
+                impactLabels.appendChild(label);
+            }
+
+            // Render matrix cells
+            matrixRows.innerHTML = '';
+            const matrixSize = likelihoodLabelList.length;
+
+            // Rows go from high likelihood (top) to low likelihood (bottom)
+            for (let row = matrixSize - 1; row >= 0; row--) {
+                const matrixRow = document.createElement('div');
+                matrixRow.className = 'matrix-row';
+
+                for (let col = 0; col < matrixSize; col++) {
+                    const cell = document.createElement('div');
+                    // Use 1-based indexing for likelihood and impact
+                    const likelihood = row + 1;
+                    const impact = col + 1;
+                    const riskClass = config.getRiskClass(likelihood, impact);
+                    cell.className = `matrix-cell ${riskClass}`;
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.dataset.likelihood = likelihood;
+                    cell.dataset.impact = impact;
+                    cell.dataset.riskScore = likelihood * impact;
+                    cell.innerHTML = `
+                        <span class="asset-count" id="count-${row}-${col}">0</span>
+                        <div class="asset-list" id="assets-${row}-${col}"></div>
+                    `;
+                    matrixRow.appendChild(cell);
+                }
+                matrixRows.appendChild(matrixRow);
+            }
+
+            updateLegend();
+        }
+
+        function updateLegend() {
+            const config = riskLevels[currentSize];
+            const legend = document.getElementById('legend');
+            legend.innerHTML = '';
+
+            // Define risk level names for legend based on matrix size
+            const legendLabels = {
+                3: ['Low', 'Medium', 'High'],
+                4: ['Low', 'Medium', 'High', 'Very High'],
+                5: ['Very Low (1-2)', 'Low (3-4)', 'Medium (5-8)', 'High (9-12)', 'Very High (15-16)', 'Extreme (20-25)']
+            };
+
+            const labels = legendLabels[currentSize] || config.classes;
+            const classesToShow = currentSize === 3 
+                ? ['risk-low', 'risk-medium', 'risk-extreme']
+                : config.classes;
+            
+            classesToShow.forEach((className, index) => {
+                const legendItem = document.createElement('div');
+                legendItem.className = 'legend-item';
+                const labelText = labels[index] || className.replace('risk-', '').toUpperCase();
+                legendItem.innerHTML = `
+                    <div class="legend-color ${className}"></div>
+                    <span>${labelText}</span>
+                `;
+                legend.appendChild(legendItem);
+            });
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    processAssetsData(data);
+                    showSampleJson(data);
+                } catch (error) {
+                    alert('Invalid JSON file. Please check the format.');
+                    console.error(error);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function processAssetsData(data) {
+            assetsData = Array.isArray(data) ? data : [data];
+
+            // Clear previous counts
+            document.querySelectorAll('.asset-count').forEach(el => el.textContent = '0');
+            document.querySelectorAll('.asset-list').forEach(el => el.innerHTML = '');
+
+            // Count assets per cell
+            const cellCounts = {};
+            const cellAssets = {};
+
+            assetsData.forEach(asset => {
+                const likelihood = parseInt(asset.likelihood) || 0;
+                const impact = parseInt(asset.impact) || 0;
+
+                if (likelihood >= 1 && likelihood <= currentSize &&
+                    impact >= 1 && impact <= currentSize) {
+                    const row = likelihood - 1;
+                    const col = impact - 1;
+                    const key = `${row}-${col}`;
+
+                    cellCounts[key] = (cellCounts[key] || 0) + 1;
+
+                    if (!cellAssets[key]) {
+                        cellAssets[key] = [];
+                    }
+                    cellAssets[key].push({
+                        name: asset.name || asset.asset || `Asset ${key}`,
+                        likelihood: likelihood,
+                        impact: impact,
+                        score: likelihood * impact
+                    });
+                }
+            });
+
+            // Update display
+            Object.keys(cellCounts).forEach(key => {
+                const countEl = document.getElementById(`count-${key}`);
+                const assetsEl = document.getElementById(`assets-${key}`);
+
+                if (countEl) {
+                    countEl.textContent = cellCounts[key];
+                }
+                if (assetsEl) {
+                    assetsEl.innerHTML = '';
+                }
+            });
+
+            // Update assets below matrix
+            updateAssetsBelowMatrix(cellAssets);
+        }
+
+        function updateAssetsBelowMatrix(cellAssets) {
+            const container = document.getElementById('assetsBelowContainer');
+            const assetsByRisk = document.getElementById('assetsByRisk');
+            
+            // Group assets by risk level
+            const riskGroups = {
+                'risk-very-low': { name: 'Very Low (1-2)', assets: [], class: 'risk-very-low' },
+                'risk-low': { name: 'Low (3-4)', assets: [], class: 'risk-low' },
+                'risk-medium': { name: 'Medium (5-8)', assets: [], class: 'risk-medium' },
+                'risk-high': { name: 'High (9-12)', assets: [], class: 'risk-high' },
+                'risk-very-high': { name: 'Very High (15-16)', assets: [], class: 'risk-very-high' },
+                'risk-extreme': { name: 'Extreme (20-25)', assets: [], class: 'risk-extreme' }
+            };
+
+            // Get risk class for each cell
+            const config = riskLevels[currentSize];
+            
+            Object.keys(cellAssets).forEach(key => {
+                const [row, col] = key.split('-').map(Number);
+                const likelihood = row + 1;
+                const impact = col + 1;
+                const riskClass = config.getRiskClass(likelihood, impact);
+                
+                if (cellAssets[key] && riskGroups[riskClass]) {
+                    cellAssets[key].forEach(asset => {
+                        riskGroups[riskClass].assets.push(asset);
+                    });
+                }
+            });
+
+            // Check if we have any assets
+            const hasAssets = Object.values(riskGroups).some(g => g.assets.length > 0);
+            
+            if (!hasAssets) {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'block';
+            assetsByRisk.innerHTML = '';
+
+            // Create risk groups
+            const riskOrder = ['risk-very-low', 'risk-low', 'risk-medium', 'risk-high', 'risk-very-high', 'risk-extreme'];
+            
+            riskOrder.forEach(riskKey => {
+                const group = riskGroups[riskKey];
+                if (group.assets.length === 0) return;
+
+                const groupEl = document.createElement('div');
+                groupEl.className = 'risk-group';
+                groupEl.innerHTML = `
+                    <div class="risk-group-header ${group.class}" style="color: white;">
+                        ${group.name} (${group.assets.length})
+                    </div>
+                    <div class="risk-group-assets">
+                        ${group.assets.map(asset => `
+                            <div class="risk-group-item">
+                                <span>${asset.name}</span>
+                                <span>L:${asset.likelihood} × I:${asset.impact} = ${asset.score}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                assetsByRisk.appendChild(groupEl);
+            });
+        }
+
+        function showSampleJson(data) {
+            const infoPanel = document.getElementById('infoPanel');
+            const sampleJson = document.getElementById('sampleJson');
+            infoPanel.style.display = 'block';
+            sampleJson.textContent = JSON.stringify(data, null, 2);
+        }
+
+        function showJsonFormat() {
+            const jsonExample = document.getElementById('jsonExample');
+            jsonExample.textContent = `[
+  {
+    "name": "Web Server",
+    "likelihood": 4,
+    "impact": 5
+  },
+  {
+    "name": "Database Server",
+    "likelihood": 3,
+    "impact": 5
+  },
+  {
+    "name": "Firewall",
+    "likelihood": 2,
+    "impact": 4
+  },
+  {
+    "name": "Email Server",
+    "likelihood": 4,
+    "impact": 3
+  },
+  {
+    "name": "Backup System",
+    "likelihood": 2,
+    "impact": 2
+  }
+]
+
+// Likelihood: 1=Rare, 2=Unlikely, 3=Moderate, 4=Likely, 5=Almost Certain
+// Impact: 1=Insignificant, 2=Minor, 3=Significant, 4=Major, 5=Severe
+// Risk Score = Likelihood × Impact
+// Color coding: 1-2=Very Low (Green), 3-4=Low, 5-8=Medium (Yellow), 
+//               9-12=High (Orange), 15-16=Very High, 20-25=Extreme (Red)`;
+            document.getElementById('jsonModal').classList.add('active');
+        }
+
+        function closeJsonFormat() {
+            document.getElementById('jsonModal').classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('jsonModal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeJsonFormat();
+            }
+        });
+
+        function printMatrix() {
+            window.print();
+        }
+
+        function clearMatrix() {
+            assetsData = [];
+            document.querySelectorAll('.asset-count').forEach(el => el.textContent = '0');
+            document.querySelectorAll('.asset-list').forEach(el => el.innerHTML = '');
+            document.getElementById('infoPanel').style.display = 'none';
+            document.getElementById('jsonUpload').value = '';
+            document.getElementById('assetsBelowContainer').style.display = 'none';
+        }
+
+        // Initialize with 3x3 matrix
+        setMatrixSize(3);
+    </script>
+</body>
+</html>
